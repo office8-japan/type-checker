@@ -88,9 +88,7 @@
   .pic { display: block; width: 168px; height: 168px; margin: 4px auto 12px; border-radius: 50%; background: #fff; object-fit: contain; padding: 10px; }
   .num { font-size: 15px; font-weight: 600; margin: 0; }
   .num strong { font-size: 44px; line-height: 1.1; display: block; font-variant-numeric: tabular-nums; }
-  .name { font-size: 30px; font-weight: 700; margin: 8px 0 4px; }
-  .type { font-size: 17px; font-weight: 600; margin: 0; }
-  .color { font-size: 15px; margin: 12px 0 0; }
+  .name { font-size: 30px; font-weight: 700; margin: 8px 0 0; }
 
   .calc { font-size: 14px; color: var(--sub); margin: 14px 4px 0; }
   .note { font-size: 13px; color: var(--sub); margin-top: 32px; }
@@ -99,7 +97,7 @@
 <body>
 <main>
   <h1>赤ちゃんタイプ診断</h1>
-  <p class="lead">生年月日を選ぶと、1〜60のタイプと背景の色がわかります。</p>
+  <p class="lead">生年月日を選ぶと、1〜60の赤ちゃんタイプがわかります。</p>
 
   <form id="form" novalidate>
     <fieldset>
@@ -119,8 +117,6 @@
       <img class="pic" id="rPic" alt="" width="168" height="168">
       <p class="num">タイプ番号<strong id="rNum"></strong></p>
       <p class="name" id="rName"></p>
-      <p class="type" id="rType"></p>
-      <p class="color" id="rColor"></p>
     </div>
     <p class="calc" id="rCalc"></p>
   </section>
@@ -147,7 +143,6 @@ const TABLE = (
   "N問 K可 T問 O可 B問 B可 N問 K可 T問 O可 " + // 41-50
   "H問 H問 O可 T問 T問 O可 H問 H問 O可 T問"    // 51-60
 ).split(" ");
-const TYPE_NAMES = { "可": "可能性尊重タイプ（可）", "問": "問題克服タイプ（問）" };
 
 // コード数：1970年1月=17 を基準に、各月1日の前日までの通算日数を60で割った余り
 const dayNum = (y, m, d) => Math.floor(Date.UTC(y, m - 1, d) / 86400000);
@@ -200,8 +195,6 @@ $("form").addEventListener("submit", e => {
   $("rPic").alt = r.char.name + "のイラスト";
   $("rNum").textContent = r.n;
   $("rName").textContent = r.char.name;
-  $("rType").textContent = TYPE_NAMES[r.type];
-  $("rColor").textContent = "背景の色：" + r.char.colorName;
   $("rCalc").textContent = `計算：コード数 ${String(r.code).padStart(2, "0")} ＋ 生まれた日 ${d} ＝ ${r.sum}` +
     (r.sum > 60 ? `（60を超えたので −60 → ${r.n}）` : "");
   $("result").hidden = false;

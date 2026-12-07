@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>赤ちゃんタイプ診断</title>
+<style>
+  :root {
+    --text: #1d1d1f;
+    --sub: #6e6e73;
+    --line: #d2d2d7;
+    --bg: #f5f5f7;
+    --card: #ffffff;
+    --accent: #c2410c;
+    --red: #f0a09a;
+    --yellow: #f9f1a5;
+    --blue: #b8c8e6;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+    color: var(--text);
+    background: var(--bg);
+    line-height: 1.6;
+  }
+  main {
+    max-width: 480px;
+    margin: 0 auto;
+    padding: calc(24px + env(safe-area-inset-top)) 20px calc(40px + env(safe-area-inset-bottom));
+  }
+  h1 { font-size: 26px; font-weight: 700; margin: 8px 0 4px; letter-spacing: .02em; }
+  .lead { color: var(--sub); font-size: 15px; margin: 0 0 24px; }
+
+  fieldset { border: 0; padding: 0; margin: 0 0 20px; }
+  legend { font-size: 15px; font-weight: 600; margin-bottom: 8px; }
+  .fields { display: grid; grid-template-columns: 1.5fr 1fr 1fr; gap: 8px; }
+  .field { position: relative; }
+  .field label { display: block; font-size: 13px; color: var(--sub); margin-bottom: 4px; }
+  select {
+    width: 100%;
+    min-height: 48px;
+    font: inherit;
+    font-size: 18px;
+    color: var(--text);
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 0 12px;
+    appearance: none;
+    -webkit-appearance: none;
+    background-image: linear-gradient(45deg, transparent 50%, var(--sub) 50%), linear-gradient(135deg, var(--sub) 50%, transparent 50%);
+    background-position: calc(100% - 18px) 50%, calc(100% - 13px) 50%;
+    background-size: 5px 5px, 5px 5px;
+    background-repeat: no-repeat;
+  }
+  select:focus-visible, button:focus-visible { outline: 3px solid #0071e3; outline-offset: 2px; }
+
+  button {
+    width: 100%;
+    min-height: 52px;
+    font: inherit;
+    font-size: 17px;
+    font-weight: 600;
+    color: #fff;
+    background: var(--accent);
+    border: 0;
+    border-radius: 14px;
+    cursor: pointer;
+  }
+  button:active { opacity: .85; }
+
+  .error { color: #b3261e; font-size: 15px; margin: 12px 0 0; min-height: 1.6em; }
+
+  .result { margin-top: 28px; }
+  .result[hidden] { display: none; }
+  .panel {
+    border-radius: 20px;
+    padding: 24px 20px;
+    text-align: center;
+    color: #1d1d1f;
+  }
+  .panel.red { background: var(--red); }
+  .panel.yellow { background: var(--yellow); }
+  .panel.blue { background: var(--blue); }
+  .pic { display: block; width: 168px; height: 168px; margin: 4px auto 12px; border-radius: 50%; background: #fff; object-fit: contain; padding: 10px; }
+  .num { font-size: 15px; font-weight: 600; margin: 0; }
+  .num strong { font-size: 44px; line-height: 1.1; display: block; font-variant-numeric: tabular-nums; }
+  .name { font-size: 30px; font-weight: 700; margin: 8px 0 4px; }
+  .type { font-size: 17px; font-weight: 600; margin: 0; }
+  .color { font-size: 15px; margin: 12px 0 0; }
+
+  .calc { font-size: 14px; color: var(--sub); margin: 14px 4px 0; }
+  .note { font-size: 13px; color: var(--sub); margin-top: 32px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>赤ちゃんタイプ診断</h1>
+  <p class="lead">生年月日を選ぶと、1〜60のタイプと背景の色がわかります。</p>
+
+  <form id="form" novalidate>
+    <fieldset>
+      <legend>生年月日</legend>
+      <div class="fields">
+        <div class="field"><label for="y">年</label><select id="y"></select></div>
+        <div class="field"><label for="m">月</label><select id="m"></select></div>
+        <div class="field"><label for="d">日</label><select id="d"></select></div>
+      </div>
+    </fieldset>
+    <button type="submit">診断する</button>
+    <p class="error" id="error" role="alert"></p>
+  </form>
+
+  <section class="result" id="result" hidden aria-live="polite">
+    <div class="panel" id="panel">
+      <img class="pic" id="rPic" alt="" width="168" height="168">
+      <p class="num">タイプ番号<strong id="rNum"></strong></p>
+      <p class="name" id="rName"></p>
+      <p class="type" id="rType"></p>
+      <p class="color" id="rColor"></p>
+    </div>
+    <p class="calc" id="rCalc"></p>
+  </section>
+
+  <p class="note">コード数は早見表（1931〜2024年）と同じ計算方法で求めています。表にない年もそのまま計算します。</p>
+</main>
+
+<script>
+// 早見表 1〜60（キャラクター, 可=可能性尊重 / 問=問題克服）
+const CHARS = {
+  K: { img: "kimama",   name: "きままちゃん",   color: "red",    colorName: "赤" },
+  H: { img: "hirameki", name: "ひらめきちゃん", color: "red",    colorName: "赤" },
+  N: { img: "nagomi",   name: "なごみちゃん",   color: "yellow", colorName: "黄" },
+  O: { img: "oshiete",  name: "おしえてちゃん", color: "yellow", colorName: "黄" },
+  B: { img: "betabeta", name: "べたべたちゃん", color: "blue",   colorName: "青" },
+  T: { img: "tokoton",  name: "とことんちゃん", color: "blue",   colorName: "青" }
+};
+// index = タイプ番号 - 1。各要素は「キャラ記号 + 可/問」
+const TABLE = (
+  "K可 N問 B可 B問 O可 T問 K可 N問 B可 B問 " + // 1-10
+  "N可 K問 T可 O問 B可 B問 N可 K問 T可 O問 " + // 11-20
+  "H可 H可 O問 T可 T可 O問 H可 H可 O問 T可 " + // 21-30
+  "K問 N可 B問 B可 O問 T可 K問 N可 B問 B可 " + // 31-40
+  "N問 K可 T問 O可 B問 B可 N問 K可 T問 O可 " + // 41-50
+  "H問 H問 O可 T問 T問 O可 H問 H問 O可 T問"    // 51-60
+).split(" ");
+const TYPE_NAMES = { "可": "可能性尊重タイプ（可）", "問": "問題克服タイプ（問）" };
+
+// コード数：1970年1月=17 を基準に、各月1日の前日までの通算日数を60で割った余り
+const dayNum = (y, m, d) => Math.floor(Date.UTC(y, m - 1, d) / 86400000);
+function codeOf(y, m) {
+  return (((dayNum(y, m, 0) - dayNum(1970, 1, 0) + 17) % 60) + 60) % 60;
+}
+function diagnose(y, m, d) {
+  const code = codeOf(y, m);
+  const sum = code + d;
+  const n = ((sum - 1) % 60) + 1;
+  const cell = TABLE[n - 1];
+  return { code, sum, n, char: CHARS[cell[0]], type: cell[1] };
+}
+
+const $ = id => document.getElementById(id);
+const ySel = $("y"), mSel = $("m"), dSel = $("d");
+const thisYear = new Date().getFullYear();
+function opt(sel, v, label) { const o = document.createElement("option"); o.value = v; o.textContent = label; sel.appendChild(o); }
+
+opt(ySel, "", "選択");
+for (let y = thisYear; y >= 1900; y--) opt(ySel, y, y);
+opt(mSel, "", "選択");
+for (let m = 1; m <= 12; m++) opt(mSel, m, m);
+
+function fillDays() {
+  const y = +ySel.value || 2000, m = +mSel.value || 1;
+  const max = new Date(y, m, 0).getDate();
+  const cur = +dSel.value;
+  dSel.innerHTML = "";
+  opt(dSel, "", "選択");
+  for (let d = 1; d <= max; d++) opt(dSel, d, d);
+  if (cur && cur <= max) dSel.value = cur;
+}
+fillDays();
+ySel.addEventListener("change", fillDays);
+mSel.addEventListener("change", fillDays);
+
+$("form").addEventListener("submit", e => {
+  e.preventDefault();
+  const y = +ySel.value, m = +mSel.value, d = +dSel.value;
+  if (!y || !m || !d) {
+    $("error").textContent = "年・月・日をすべて選んでください。";
+    $("result").hidden = true;
+    return;
+  }
+  $("error").textContent = "";
+  const r = diagnose(y, m, d);
+  $("panel").className = "panel " + r.char.color;
+  $("rPic").src = "img/" + r.char.img + ".png";
+  $("rPic").alt = r.char.name + "のイラスト";
+  $("rNum").textContent = r.n;
+  $("rName").textContent = r.char.name;
+  $("rType").textContent = TYPE_NAMES[r.type];
+  $("rColor").textContent = "背景の色：" + r.char.colorName;
+  $("rCalc").textContent = `計算：コード数 ${String(r.code).padStart(2, "0")} ＋ 生まれた日 ${d} ＝ ${r.sum}` +
+    (r.sum > 60 ? `（60を超えたので −60 → ${r.n}）` : "");
+  $("result").hidden = false;
+  $("result").scrollIntoView({ behavior: "smooth", block: "start" });
+});
+
+// 画像を先読みして、結果がすぐ出るようにする
+Object.values(CHARS).forEach(c => { new Image().src = "img/" + c.img + ".png"; });
+
+// テスト用（ブラウザのコンソールから確認できるように公開）
+window.__diagnose = diagnose;
+</script>
+</body>
+</html>

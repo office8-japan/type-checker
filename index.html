@@ -44,7 +44,17 @@
     margin: 0 0 12px;
   }
   .person-head { display: flex; align-items: center; justify-content: space-between; min-height: 32px; margin-bottom: 8px; }
-  .person-head h3 { font-size: 17px; margin: 0; }
+  .role-sel {
+    font: inherit; font-size: 17px; font-weight: 700; color: var(--text);
+    min-height: 44px; padding: 0 34px 0 12px;
+    background-color: #fbfbfd; border: 1px solid var(--line); border-radius: 10px;
+    -webkit-appearance: none; appearance: none;
+    background-image: linear-gradient(45deg, transparent 50%, var(--sub) 50%), linear-gradient(135deg, var(--sub) 50%, transparent 50%);
+    background-position: calc(100% - 18px) 50%, calc(100% - 13px) 50%;
+    background-size: 5px 5px, 5px 5px;
+    background-repeat: no-repeat;
+  }
+  .remove[hidden] { display: none; }
   .remove {
     font: inherit; font-size: 15px; color: var(--accent);
     background: none; border: 0; padding: 0 4px; min-height: 44px; min-width: 44px; cursor: pointer;
@@ -159,7 +169,7 @@
 
   <form id="form" novalidate>
     <div id="people"></div>
-    <button type="button" class="add" id="addChild">＋ お子さまを追加</button>
+    <button type="button" class="add" id="addPerson">＋ 診断者を追加</button>
     <button type="submit" class="submit">診断する</button>
     <p class="error" id="error" role="alert"></p>
   </form>
@@ -174,8 +184,11 @@
 <template id="personTpl">
   <fieldset class="person">
     <div class="person-head">
-      <h3 class="role"></h3>
-      <button type="button" class="remove" hidden>削除</button>
+      <select class="role-sel" name="role" aria-label="区分">
+        <option value="保護者">保護者</option>
+        <option value="お子さま">お子さま</option>
+      </select>
+      <button type="button" class="remove">削除</button>
     </div>
     <div class="grid">
       <div class="f full"><label>お名前</label><input type="text" name="name" autocomplete="off" placeholder="例：山田 花子"></div>
@@ -228,14 +241,14 @@ function diagnose(y, m, d) {
 const $ = id => document.getElementById(id);
 const people = $("people");
 const tpl = $("personTpl");
-const MAX_CHILDREN = 6;
+const MAX_PEOPLE = 10;
 const today = new Date();
 const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
 let uid = 0;
 
-function addPerson(kind, removable) {
+function addPerson(role) {
   const node = tpl.content.firstElementChild.cloneNode(true);
-  node.dataset.kind = kind;
+  node.querySelector(".role-sel").value = role;
   const id = "p" + (++uid);
   node.querySelectorAll('.seg input').forEach(r => { r.name = id + "-gender"; });
   const grp = node.querySelector('[role="radiogroup"]');
@@ -247,38 +260,34 @@ function addPerson(kind, removable) {
     f.querySelector("label").htmlFor = input.id;
   });
   node.querySelector('[name="birth"]').max = todayStr;
-  const rm = node.querySelector(".remove");
-  if (removable) {
-    rm.hidden = false;
-    rm.addEventListener("click", () => { node.remove(); renumber(); });
-  }
+  node.querySelector(".remove").addEventListener("click", () => {
+    const next = node.nextElementSibling || node.previousElementSibling;
+    node.remove();
+    renumber();
+    if (next) next.querySelector(".role-sel").focus();
+  });
   people.appendChild(node);
   renumber();
   return node;
 }
 
 function renumber() {
-  const count = { parent: 0, child: 0 };
-  people.querySelectorAll(".person").forEach(p => {
-    const k = p.dataset.kind;
-    count[k]++;
-    const label = (k === "parent" ? "保護者" : "お子さま") + count[k];
-    p.querySelector(".role").textContent = label;
-    p.querySelector(".remove").setAttribute("aria-label", label + "を削除");
+  const list = people.querySelectorAll(".person");
+  list.forEach((p, i) => {
+    const rm = p.querySelector(".remove");
+    rm.hidden = list.length === 1;
+    rm.setAttribute("aria-label", (i + 1) + "人目を削除");
+    p.querySelector(".role-sel").setAttribute("aria-label", (i + 1) + "人目の区分");
   });
-  $("addChild").hidden = count.child >= MAX_CHILDREN;
+  $("addPerson").hidden = list.length >= MAX_PEOPLE;
 }
 
-// 初期表示：保護者2名＋お子さま3名
-addPerson("parent", false);
-addPerson("parent", false);
-addPerson("child", false);
-addPerson("child", true);
-addPerson("child", true);
+// 初期表示は1名。2人目以降はお子さまを初期値にする
+addPerson("保護者");
 
-$("addChild").addEventListener("click", () => {
-  const node = addPerson("child", true);
-  node.querySelector('[name="name"]').focus();
+$("addPerson").addEventListener("click", () => {
+  const node = addPerson("お子さま");
+  node.querySelector(".role-sel").focus();
 });
 
 $("form").addEventListener("submit", e => {
@@ -308,7 +317,7 @@ $("form").addEventListener("submit", e => {
       firstBad = firstBad || p;
       return;
     }
-    results.push({ role: p.querySelector(".role").textContent, name, r: diagnose(y, m, d) });
+    results.push({ role: p.querySelector(".role-sel").value, name, r: diagnose(y, m, d) });
   });
 
   if (firstBad) {
@@ -324,9 +333,17 @@ $("form").addEventListener("submit", e => {
   }
   $("error").textContent = "";
 
+  // 同じ区分が複数いるときだけ「お子さま1」「お子さま2」と番号を付ける
+  const total = {}, seen = {};
+  results.forEach(x => { total[x.role] = (total[x.role] || 0) + 1; });
+  results.forEach(x => {
+    seen[x.role] = (seen[x.role] || 0) + 1;
+    x.label = total[x.role] > 1 ? x.role + seen[x.role] : x.role;
+  });
+
   const cards = $("cards");
   cards.innerHTML = "";
-  results.forEach(({ role, name, r }) => {
+  results.forEach(({ label: role, name, r }) => {
     const card = document.createElement("div");
     card.className = "card " + r.char.color;
     const img = document.createElement("img");

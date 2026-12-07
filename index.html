@@ -90,8 +90,6 @@
   .num strong { font-size: 44px; line-height: 1.1; display: block; font-variant-numeric: tabular-nums; }
   .name { font-size: 30px; font-weight: 700; margin: 8px 0 0; }
 
-  .calc { font-size: 14px; color: var(--sub); margin: 14px 4px 0; }
-  .note { font-size: 13px; color: var(--sub); margin-top: 32px; }
 </style>
 </head>
 <body>
@@ -118,10 +116,8 @@
       <p class="num">タイプ番号<strong id="rNum"></strong></p>
       <p class="name" id="rName"></p>
     </div>
-    <p class="calc" id="rCalc"></p>
   </section>
 
-  <p class="note">コード数は早見表（1931〜2024年）と同じ計算方法で求めています。表にない年もそのまま計算します。</p>
 </main>
 
 <script>
@@ -195,8 +191,6 @@ $("form").addEventListener("submit", e => {
   $("rPic").alt = r.char.name + "のイラスト";
   $("rNum").textContent = r.n;
   $("rName").textContent = r.char.name;
-  $("rCalc").textContent = `計算：コード数 ${String(r.code).padStart(2, "0")} ＋ 生まれた日 ${d} ＝ ${r.sum}` +
-    (r.sum > 60 ? `（60を超えたので −60 → ${r.n}）` : "");
   $("result").hidden = false;
   $("result").scrollIntoView({ behavior: "smooth", block: "start" });
 });

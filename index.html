@@ -86,16 +86,14 @@
   .panel.yellow { background: var(--yellow); }
   .panel.blue { background: var(--blue); }
   .pic { display: block; width: 168px; height: 168px; margin: 4px auto 12px; border-radius: 50%; background: #fff; object-fit: contain; padding: 10px; }
-  .num { font-size: 15px; font-weight: 600; margin: 0; }
-  .num strong { font-size: 44px; line-height: 1.1; display: block; font-variant-numeric: tabular-nums; }
-  .name { font-size: 30px; font-weight: 700; margin: 8px 0 0; }
+  .name { font-size: 30px; font-weight: 700; margin: 0; }
 
 </style>
 </head>
 <body>
 <main>
   <h1>赤ちゃんタイプ診断</h1>
-  <p class="lead">生年月日を選ぶと、1〜60の赤ちゃんタイプがわかります。</p>
+  <p class="lead">生年月日を選ぶと、赤ちゃんタイプがわかります。</p>
 
   <form id="form" novalidate>
     <fieldset>
@@ -113,7 +111,6 @@
   <section class="result" id="result" hidden aria-live="polite">
     <div class="panel" id="panel">
       <img class="pic" id="rPic" alt="" width="168" height="168">
-      <p class="num">タイプ番号<strong id="rNum"></strong></p>
       <p class="name" id="rName"></p>
     </div>
   </section>
@@ -189,7 +186,6 @@ $("form").addEventListener("submit", e => {
   $("panel").className = "panel " + r.char.color;
   $("rPic").src = "img/" + r.char.img + ".png";
   $("rPic").alt = r.char.name + "のイラスト";
-  $("rNum").textContent = r.n;
   $("rName").textContent = r.char.name;
   $("result").hidden = false;
   $("result").scrollIntoView({ behavior: "smooth", block: "start" });
